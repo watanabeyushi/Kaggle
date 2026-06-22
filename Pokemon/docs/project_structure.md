@@ -26,13 +26,20 @@ Pokemon/
 ├─ src/
 │  ├─ __init__.py
 │  ├─ config.py
-│  └─ utils.py
+│  ├─ utils.py
+│  └─ deck_state_tools/          # 山札・サイド落ち・上下段の状態追跡
+│     ├─ __init__.py
+│     ├─ tracker.py
+│     ├─ calculator.py
+│     ├─ search_scopes.py
+│     └─ QUICKSTART.md
 ├─ agents/
 │  ├─ baseline_agent.py
 │  ├─ mega_abomasnow_ex.py       # 提出用 main.py（ipynb から複製）
 │  ├─ dragapult_ex.py
 │  ├─ iono_s.py
-│  └─ mega_lucario_ex.py
+│  ├─ mega_lucario_ex.py
+│  └─ starmie_lopunny.py         # Starmie ex / Lopunny ex（カスタム）
 ├─ outputs/
 │  ├─ submissions/
 │  │  └─ .gitkeep              # 提出ファイル（git 管理外）
@@ -61,8 +68,9 @@ Pokemon/
 | 配置例 | 説明 |
 |--------|------|
 | `input/raw/cg-lib/` | コンペ API ライブラリ（Kaggle Input と同等） |
+| `input/raw/decks/starmie-lopunny/deck.csv` | Starmie ex / Lopunny ex デッキ（60枚） |
 
-`.gitignore` により中身はリポジトリに含めない。`.gitkeep` のみコミットしてディレクトリを維持する。
+`cg-lib` 等は `.gitignore` によりリポジトリ外。`input/raw/decks/` の deck.csv のみ git 管理。
 
 Kaggle 実行時は `/kaggle/input/**/cg-lib` から自動検出（`src/utils.py`）。
 
@@ -94,6 +102,7 @@ Kaggle 実行時は `/kaggle/input/**/cg-lib` から自動検出（`src/utils.py
 |----------|------|
 | `config.py` | パス定数（`INPUT_DIR`, `CG_LIB_DIR`, `OUTPUT_DIR` 等）、`SAMPLE_DECK` |
 | `utils.py` | `cg-lib` 検出・`sys.path` 設定（`setup_cg_lib`, `cg_lib_status`） |
+| `deck_state_tools/` | 山札・サイド落ち・山札上下の追跡（`DeckTracker`）。詳細は `QUICKSTART.md` |
 
 ## `agents/`
 

@@ -17,6 +17,7 @@ AGENTS = {
     "dragapult-ex": "dragapult_ex.py",
     "iono-s": "iono_s.py",
     "mega-lucario-ex": "mega_lucario_ex.py",
+    "starmie-lopunny": "starmie_lopunny.py",
 }
 
 
@@ -84,10 +85,16 @@ def package(agent_key: str, output: Path | None = None) -> Path:
     shutil.copytree(cg_dir, build_dir / "cg")
     shutil.copy2(deck_csv, build_dir / "deck.csv")
 
+    deck_state_tools = PROJECT_ROOT / "src" / "deck_state_tools"
+    if deck_state_tools.is_dir():
+        shutil.copytree(deck_state_tools, build_dir / "deck_state_tools")
+
     with tarfile.open(out_path, "w:gz") as tar:
         tar.add(build_dir / "main.py", arcname="main.py")
         tar.add(build_dir / "cg", arcname="cg")
         tar.add(build_dir / "deck.csv", arcname="deck.csv")
+        if (build_dir / "deck_state_tools").is_dir():
+            tar.add(build_dir / "deck_state_tools", arcname="deck_state_tools")
 
     shutil.rmtree(build_dir)
 

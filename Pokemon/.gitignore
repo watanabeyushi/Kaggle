@@ -12,6 +12,8 @@ venv/
 # Data & outputs
 input/raw/*
 !input/raw/.gitkeep
+!input/raw/decks/
+!input/raw/decks/**
 outputs/submissions/*
 !outputs/submissions/.gitkeep
 outputs/logs/*

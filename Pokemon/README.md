@@ -60,14 +60,18 @@ Kaggle 上では `cg-lib` を Input に追加してください。ローカル�
 ```bash
 python scripts/package_submission.py --agent mega-abomasnow-ex
 # → outputs/submissions/mega-abomasnow-ex-submission.tar.gz を Kaggle に提出
+
+python scripts/package_submission.py --agent starmie-lopunny
+# → outputs/submissions/starmie-lopunny-submission.tar.gz
 ```
 
-| デッキ | agents/*.py | 元 ipynb |
-|--------|-------------|----------|
-| Mega Abomasnow ex | `mega_abomasnow_ex.py` | `mega-abomasnow-ex-deck.ipynb` |
-| Dragapult ex | `dragapult_ex.py` | `dragapult-ex-deck.ipynb` |
-| Iono's | `iono_s.py` | `iono-s-deck.ipynb` |
-| Mega Lucario ex | `mega_lucario_ex.py` | `mega-lucario-ex-deck.ipynb` |
+| デッキ | agents/*.py | deck.csv | 元 ipynb |
+|--------|-------------|----------|----------|
+| Mega Abomasnow ex | `mega_abomasnow_ex.py` | Kaggle Input | `mega-abomasnow-ex-deck.ipynb` |
+| Dragapult ex | `dragapult_ex.py` | Kaggle Input | `dragapult-ex-deck.ipynb` |
+| Iono's | `iono_s.py` | Kaggle Input | `iono-s-deck.ipynb` |
+| Mega Lucario ex | `mega_lucario_ex.py` | Kaggle Input | `mega-lucario-ex-deck.ipynb` |
+| Starmie ex / Lopunny ex | `starmie_lopunny.py` | `input/raw/decks/starmie-lopunny/deck.csv` | —（カスタム） |
 
 ## 参考
 
