@@ -177,7 +177,7 @@ Typewell の `Geology` ラベル頻度も集計しており、`ANCC`、`BUDA`、
 
 ## 追加ノートブックとの差分
 
-`rogii-eda-leakage-aware-submission-pipeline.ipynb` は、`eda-starter.ipynb` の EDA を発展させ、リーク管理を意識した検証・モデル・提出ファイル作成まで含むパイプラインになっている。以下は `eda-starter.ipynb` には明示的に含まれていなかった追加内容である。
+[`E02_leakage_aware_pipeline.ipynb`](../01_eda/E02_leakage_aware_pipeline.ipynb) は、[`E01_eda_starter.ipynb`](../01_eda/E01_eda_starter.ipynb) の EDA を発展させ、リーク管理を意識した検証・モデル・提出ファイル作成まで含むパイプラインになっている。以下は `E01_eda_starter.ipynb` には明示的に含まれていなかった追加内容である。
 
 ### リーク境界と情報ポリシー
 
@@ -190,7 +190,7 @@ Typewell の `Geology` ラベル頻度も集計しており、`ANCC`、`BUDA`、
 
 ### `TVT_input` の整合性チェック
 
-`eda-starter.ipynb` では `TVT_input` が予測開始位置を定義することを確認していたが、新しいノートブックではさらに、既知 prefix において `TVT_input` が `TVT` と完全一致するかを検査している。結果として、既知 prefix の `max_abs(TVT - TVT_input)` は `0.0` と確認されている。
+`E01_eda_starter.ipynb` では `TVT_input` が予測開始位置を定義することを確認していたが、新しいノートブックではさらに、既知 prefix において `TVT_input` が `TVT` と完全一致するかを検査している。結果として、既知 prefix の `max_abs(TVT - TVT_input)` は `0.0` と確認されている。
 
 これにより、`TVT_input` は prefix 内では正解 `TVT` のコピーとして安全に anchor や残差特徴量へ使える、という前提が明確になっている。
 
@@ -207,7 +207,7 @@ Typewell の `Geology` ラベル頻度も集計しており、`ANCC`、`BUDA`、
 
 ### より詳細な well-level 診断
 
-`eda-starter.ipynb` の井戸単位統計に加えて、次のような tail 難易度や geometry を表す診断量を作っている。
+`E01_eda_starter.ipynb` の井戸単位統計に加えて、次のような tail 難易度や geometry を表す診断量を作っている。
 
 - `known_rows`、`tail_rows`、`tail_frac`
 - `last_known_tvt`
@@ -223,7 +223,7 @@ Typewell の `Geology` ラベル頻度も集計しており、`ANCC`、`BUDA`、
 
 ### Typewell alignment の拡張
 
-`eda-starter.ipynb` では Typewell の `GR` を水平坑井 `GR` と対応付ける重要性を説明していた。新しいノートブックでは、それを特徴量化する方向に進めている。
+`E01_eda_starter.ipynb` では Typewell の `GR` を水平坑井 `GR` と対応付ける重要性を説明していた。新しいノートブックでは、それを特徴量化する方向に進めている。
 
 - prefix の `TVT_input` に基づき、Typewell の `GR` と水平坑井の `GR` を比較する。
 - prefix だけで affine calibration を推定し、tail の真の `TVT` は使わない。
@@ -247,7 +247,7 @@ Typewell の `Geology` ラベル頻度も集計しており、`ANCC`、`BUDA`、
 
 ### GroupKFold CV と stored evidence
 
-`eda-starter.ipynb` には実モデルの CV はなかったが、新しいノートブックでは `well_id` 単位の `GroupKFold` を使い、row-weighted RMSE で評価している。
+`E01_eda_starter.ipynb` には実モデルの CV はなかったが、新しいノートブックでは `well_id` 単位の `GroupKFold` を使い、row-weighted RMSE で評価している。
 
 保存済みの grouped-CV evidence として、次の値が示されている。
 
@@ -264,11 +264,11 @@ Typewell の `Geology` ラベル頻度も集計しており、`ANCC`、`BUDA`、
 - grouped CV では validation wells を imputer fit から除外する。
 - test に直接存在しない train-only surface をそのまま使うのではなく、target-free な座標から再現可能な reference feature として扱う。
 
-この方針は、単なる地図可視化に留まっていた `eda-starter.ipynb` よりも、空間地質 prior をモデル特徴量へ落とし込む内容になっている。
+この方針は、単なる地図可視化に留まっていた `E01_eda_starter.ipynb` よりも、空間地質 prior をモデル特徴量へ落とし込む内容になっている。
 
 ### 提出ファイル作成パイプライン
 
-`eda-starter.ipynb` では `sample_submission.csv` の構造確認までだったが、新しいノートブックは実際に複数の submission candidate を作成する。
+`E01_eda_starter.ipynb` では `sample_submission.csv` の構造確認までだったが、新しいノートブックは実際に複数の submission candidate を作成する。
 
 主な候補は次の通り。
 
@@ -296,8 +296,8 @@ LightGBM は memory-safe な compact feature set を使い、GPU 実行を基本
 
 ### 最終フォーマットガード
 
-最後に、`submission.csv` が `sample_submission` と同じ `id,tvt` 形式であること、行数・ID・欠損・順序が正しいことを検証する final contract guard がある。`eda-starter.ipynb` の sample submission 確認よりも一段進んで、提出直前の安全確認まで自動化している。
+最後に、`submission.csv` が `sample_submission` と同じ `id,tvt` 形式であること、行数・ID・欠損・順序が正しいことを検証する final contract guard がある。`E01_eda_starter.ipynb` の sample submission 確認よりも一段進んで、提出直前の安全確認まで自動化している。
 
 ### 差分のまとめ
 
-`eda-starter.ipynb` は、データ理解、可視化、基本統計、Typewell の役割、モデリング方針を整理するスターター EDA である。一方、`rogii-eda-leakage-aware-submission-pipeline.ipynb` は、その EDA をもとに、リークを避けた検証設計、anchor-residual 型のモデリング、candidate-path / formation-plane / artifact stack の特徴量、複数 submission candidate、最終フォーマット検証までを含む実戦用パイプラインである。
+`E01_eda_starter.ipynb` は、データ理解、可視化、基本統計、Typewell の役割、モデリング方針を整理するスターター EDA である。一方、`E02_leakage_aware_pipeline.ipynb` は、その EDA をもとに、リークを避けた検証設計、anchor-residual 型のモデリング、candidate-path / formation-plane / artifact stack の特徴量、複数 submission candidate、最終フォーマット検証までを含む実戦用パイプラインである。

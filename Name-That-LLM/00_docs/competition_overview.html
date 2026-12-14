@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Name That LLM — 概要・手法・議論メモ</title>
+  <style>
+    :root {
+      --bg: #f7f4ef;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --card: #fffdf9;
+      --line: #e7e0d5;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --warn: #9a3412;
+      --warn-soft: #ffedd5;
+      --code: #292524;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #d8f3ef 0%, transparent 55%),
+        radial-gradient(900px 400px at 100% 0%, #fde68a55 0%, transparent 50%),
+        var(--bg);
+      line-height: 1.65;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-family: "IBM Plex Serif", "Source Han Serif JP", serif;
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      margin: 0 0 0.4rem;
+      letter-spacing: -0.02em;
+    }
+    header p { margin: 0.35rem 0; color: var(--muted); }
+    header a { color: var(--accent); }
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+    }
+    nav.toc a {
+      text-decoration: none;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #99f6e4;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem 1.6rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 8px 24px rgba(28, 25, 23, 0.04);
+    }
+    h2 {
+      margin: 0 0 0.9rem;
+      font-size: 1.25rem;
+      border-left: 4px solid var(--accent);
+      padding-left: 0.65rem;
+    }
+    h3 { margin: 1.2rem 0 0.5rem; font-size: 1.05rem; }
+    ul, ol { padding-left: 1.2rem; }
+    li { margin: 0.3rem 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin: 0.75rem 0 0.25rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 0.55rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f5f0e8; }
+    code, .mono {
+      font-family: "IBM Plex Mono", Consolas, monospace;
+      font-size: 0.88em;
+      background: #f0ebe3;
+      padding: 0.05em 0.35em;
+      border-radius: 4px;
+    }
+    .note {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      color: #7c2d12;
+      margin: 0.9rem 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .stat {
+      background: #faf7f2;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+    .stat .k { color: var(--muted); font-size: 0.8rem; }
+    .stat .v { font-size: 1.15rem; font-weight: 650; margin-top: 0.15rem; }
+    .pipeline {
+      display: grid;
+      gap: 0.55rem;
+      margin-top: 0.75rem;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: 2.2rem 1fr;
+      gap: 0.7rem;
+      align-items: start;
+      padding: 0.7rem 0.85rem;
+      background: #faf7f2;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    .step .n {
+      width: 2.2rem; height: 2.2rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 0.9rem;
+    }
+    footer {
+      margin-top: 1.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 1.5rem 0.9rem 3rem; }
+      section { padding: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Name That LLM</h1>
+      <p>18 frontier LLM の著者推定コンペ — 概要 / 有効手法 / 議論の整理</p>
+      <p>
+        公式:
+        <a href="https://www.kaggle.com/competitions/name-that-llm" target="_blank" rel="noopener">kaggle.com/competitions/name-that-llm</a>
+      </p>
+      <p>最終整理: 2026-12-14（公開ノート・議論・二次情報ベース。数値は時点により変動）</p>
+      <nav class="toc" aria-label="目次">
+        <a href="#overview">概要</a>
+        <a href="#data">データ・評価</a>
+        <a href="#methods">有効手法</a>
+        <a href="#sota">現在の主な手法</a>
+        <a href="#discussions">ディスカッション</a>
+        <a href="#plan">着手プラン</a>
+      </nav>
+    </header>
+
+    <section id="overview">
+      <h2>1. コンペ概要</h2>
+      <p>
+        同じ質問を 18 の frontier モデルに投げると、短い段落でも語彙・トーン・文構造に差が出る。
+        本コンペでは、ラベルなしの短文それぞれについて「どのモデルが書いたか」を当てる。
+        目的は AI provenance（出所推定）とベンチマーク監査の強化。
+      </p>
+      <div class="grid">
+        <div class="stat"><div class="k">種別</div><div class="v">Featured / Code</div></div>
+        <div class="stat"><div class="k">賞金</div><div class="v">$50,000（上位10名 × $5,000）</div></div>
+        <div class="stat"><div class="k">締切</div><div class="v">Entry 2027-01-06 / Submit 2027-01-13</div></div>
+        <div class="stat"><div class="k">参加規模（参考）</div><div class="v">約 21k Entrants / 9k Teams</div></div>
+      </div>
+
+      <h3>なぜ難しいか</h3>
+      <ul>
+        <li><strong>テストのプロンプトは train に出てこない</strong> → 話題語の暗記は通用しない</li>
+        <li><strong>同ラボ内 sibling</strong>（例: gpt-5.6-* 同士、Gemini Flash 同士、Claude Opus 同士）が紛らわしい</li>
+        <li>Public / Private で<strong>モデル混在比率が異なる</strong> → 比率合わせ alone は脆い</li>
+        <li>train ではほぼ全モデルが各プロンプトに答えるため、<strong>トピック特徴がモデル特徴と混線</strong>しやすい</li>
+      </ul>
+
+      <h3>制約</h3>
+      <ul>
+        <li>Notebook 提出、Internet OFF、CPU/GPU いずれも ≤ 9 時間</li>
+        <li>公開の外部データ・事前学習モデルは利用可（ルール準拠）</li>
+        <li>出力は作業ディレクトリの <code>submission.parquet</code>（列: <code>id</code>, <code>model</code>）</li>
+        <li>チーム最大 5 人、1 日 5 提出、最終 2 選択</li>
+      </ul>
+    </section>
+
+    <section id="data">
+      <h2>2. データ・ラベル・評価</h2>
+
+      <h3>データ</h3>
+      <table>
+        <thead>
+          <tr><th>ファイル</th><th>内容</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>train.csv</code></td>
+            <td>2,699 段落 / 150 prompts。列: <code>id</code>, <code>prompt_id</code>, <code>text</code>, <code>model</code></td>
+          </tr>
+          <tr>
+            <td><code>test.csv</code></td>
+            <td>対話時は数行のサンプル。提出再実行時は hidden ~4,000 行（<code>id</code>, <code>text</code>）</td>
+          </tr>
+          <tr>
+            <td><code>sample_submission.parquet</code></td>
+            <td><code>id</code>, <code>model</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>文章長はおおむね 40–250 語。題材は哲学・物理・数学・生物・CS・創作など。</p>
+
+      <h3>18 ラベル（表記は厳密一致）</h3>
+      <table>
+        <thead><tr><th>Provider</th><th>Labels</th></tr></thead>
+        <tbody>
+          <tr><td>OpenAI</td><td><code>gpt-5.5</code>, <code>gpt-5.6-luna</code>, <code>gpt-5.6-sol</code>, <code>gpt-5.6-terra</code>, <code>gpt-6-astra</code></td></tr>
+          <tr><td>Google</td><td><code>gemini-3.1-pro-preview</code>, <code>gemini-3.6-flash</code>, <code>gemini-3.7-flash</code>, <code>gemini-3.8-flash</code></td></tr>
+          <tr><td>Anthropic</td><td><code>claude-fable-5</code>, <code>claude-opus-4-6</code>, <code>claude-opus-4-8</code>, <code>claude-opus-5</code>, <code>claude-sonnet-5</code></td></tr>
+          <tr><td>Qwen</td><td><code>qwen3.8-max</code></td></tr>
+          <tr><td>ZAI</td><td><code>glm-5.3</code>, <code>glm-5.3-flash</code></td></tr>
+          <tr><td>Moonshot</td><td><code>kimi-k3</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>評価指標: Balanced Accuracy</h3>
+      <p>
+        各モデルの recall を平均したもの。少数クラスも 1/18 の重みを持つ。
+        最頻クラスだけを当て続ける戦略はほぼ無意味（ランダム ≈ 0.056）。
+      </p>
+      <div class="note">
+        検証は必ず <code>prompt_id</code> 単位の GroupKFold + balanced accuracy。
+        行ランダム分割はプロンプト漏洩で CV を過大評価する。
+      </div>
+    </section>
+
+    <section id="methods">
+      <h2>3. 効果的だと考えられる手法</h2>
+      <p>課題は「トピック vs スタイル」の分離と、「ラボ間」より難しい「sibling 分離」の2層構造。</p>
+
+      <div class="pipeline">
+        <div class="step">
+          <div class="n">1</div>
+          <div>
+            <strong>リークのない検証を先に固定</strong><br />
+            GroupKFold(<code>prompt_id</code>)、TF-IDF/正規化は fold 内のみ。
+            公開アンサンブルをそのまま OOF すると「全 train 学習済み」でリークしやすい。
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">2</div>
+          <div>
+            <strong>古典スタイロメトリ / n-gram（CPU）</strong><br />
+            word 1–2gram + char 3–5gram の TF-IDF → Logistic / LinearSVC。
+            function words・句読点・word-shape・em-dash / 引用符の形も有効。
+            ラボ間の粗い分離には強いが、sibling では不足。
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">3</div>
+          <div>
+            <strong>Prompt-centering / トピック除去</strong><br />
+            テストをトピックでクラスタし、クラスタ平均を引いてスタイル残差を残す。
+            ただし hidden はプロンプトあたり 1–3 段落程度との報告が多く、過大な centering / Hungarian 割当は高スコア帯で逆効果になりうる。
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">4</div>
+          <div>
+            <strong>Frozen / LoRA 化した LLM 表現（GPU）</strong><br />
+            Qwen3 / Llama / GLM などの hidden states を mean-pool → 線形頭。
+            さらに two-stage LoRA（公開 pool → 公式 train）が主流の伸びしろ。
+            sibling 専用ヘッド（Claude など）もよく使われる。
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">5</div>
+          <div>
+            <strong>系列エンコーダ / 尤度・タイポグラフィ</strong><br />
+            DeBERTa 系の 18-class sequence head、ソース条件付き token likelihood（ATLAS 系）、
+            curly quotes / em-dash などの決定的タイポ制約で sibling を切る。
+          </div>
+        </div>
+        <div class="step">
+          <div class="n">6</div>
+          <div>
+            <strong>OOF ブレンド + 控えめ後処理</strong><br />
+            log-prob 空間で重み付け。Sinkhorn はクラス均衡を押しすぎない（damped）。
+            最終は「最良 CV」と「比率操作が弱い方」の2本を候補にするのが安全。
+          </div>
+        </div>
+      </div>
+
+      <h3>特に効きやすい着眼点</h3>
+      <ul>
+        <li>エラーの過半数は<strong>同ラボ内 sibling</strong>。家族ゲート付き residual re-rank が議論・公開 NB で頻出</li>
+        <li>外部公開 pool（数万〜十数万段落）での事前適応 → 公式 2,699 への第2段学習</li>
+        <li>CV は「フル18人グループ」ではなく、<strong>プロンプトあたり少数サンプル</strong>で評価すると LB 相関が上がる報告あり</li>
+        <li>公開 NB のハイパーパラは意図的にずらされている場合がある（decoy）ので、重みを自分で再探索する価値がある</li>
+      </ul>
+    </section>
+
+    <section id="sota">
+      <h2>4. 現在の主な手法（公開ノート・報告ベース）</h2>
+      <p>
+        初期（2026-10）は starter ≈0.32、公開上位 ≈0.55 付近が高原だった。
+        2026-11〜12 時点では公開 NB がおおむね <strong>0.73 前後</strong>まで伸び、
+        Qwen3.8-27B + GLM/PB115 + sibling gating 系のスタックが多数投票を集めている。
+      </p>
+
+      <table>
+        <thead>
+          <tr><th>系統</th><th>概要</th><th>役割</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Starter TF-IDF</td>
+            <td>word+char TF-IDF + Logistic、GroupKFold</td>
+            <td>提出フォーマット確認・下限（≈0.32）</td>
+          </tr>
+          <tr>
+            <td>Frozen Qwen + SVM</td>
+            <td>Qwen3-8B 埋め込み + 線形頭</td>
+            <td>安価な GPU 第一歩（≈0.45）</td>
+          </tr>
+          <tr>
+            <td>LoRA + Adaptive Centering</td>
+            <td>スタイルモデル + frozen LM + Qwen LoRA + トピッククラスタ centering</td>
+            <td>中盤の標準スタック（≈0.54–0.55）</td>
+          </tr>
+          <tr>
+            <td>Two-stage LoRA + external pool</td>
+            <td>公開 pool → 公式 train の2段 LoRA、複数 trunk の logit blend</td>
+            <td>0.60–0.66 帯の主流</td>
+          </tr>
+          <tr>
+            <td>Qwen3.8-27B + GLM + Sibling Gating</td>
+            <td>大規模 reader、尤度モデル、家族内 residual、タイポ veto</td>
+            <td>2026-12 公開上位（≈0.73）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>典型パイプライン（高スコア帯のイメージ）</h3>
+      <ol>
+        <li>複数 backbone の LoRA / frozen 埋め込みで log-prob を得る</li>
+        <li>4-view n-gram LinearSVC（train + pool、場合により prompt-centred twin）</li>
+        <li>信頼度が低い行だけ likelihood / ATLAS 系で補正</li>
+        <li>家族内 sibling residual（確率質量を保ったまま）</li>
+        <li>タイポグラフィ hard mask（例: Claude/GLM は curly apostrophe を出さない等の報告）</li>
+        <li>弱い Sinkhorn / クラス質量補正 → <code>submission.parquet</code></li>
+      </ol>
+    </section>
+
+    <section id="discussions">
+      <h2>5. ディスカッションでよく出る話題</h2>
+      <p>公式 Discussion（2026-12 時点のスレ題から抽出・要約）。</p>
+
+      <h3>主催・運用</h3>
+      <ul>
+        <li><strong>How to get started + Official Discord</strong>（Pinned）: 入門導線とコミュニティ</li>
+        <li><strong>GPU T4×2 の待ち時間</strong>: 混雑・キューに関する実務ネタ</li>
+        <li><strong>Licence / AI-assisted / private VCS</strong>: ルール 2.5 や開発補助の解釈確認</li>
+        <li><strong>推論時に test 全体を使ってよいか</strong>: prompt clustering / centering の可否に直結</li>
+      </ul>
+
+      <h3>検証と CV↔LB ギャップ</h3>
+      <ul>
+        <li>「CV 0.589 → LB 0.554」など、<strong>数字でギャップを説明する投稿</strong>が活発</li>
+        <li>「CV +0.10 が LB 0.000」のような<strong>負例・警告</strong>（割当や後処理の過適合）</li>
+        <li>独立分類 vs プロンプト集団推論のどちらが本質か、という議論</li>
+      </ul>
+
+      <h3>Sibling・特徴</h3>
+      <ul>
+        <li>char n-gram では AUC 0.48–0.60 程度で<strong>コインフリップ級のペア</strong>がある、という報告</li>
+        <li><code>claude-fable-5</code> ↔ GLM の取り違え、Gemini Flash sibling、GPT-5.6 内の混同が頻出</li>
+        <li>句読点・引用符・em-dash などの<strong>決定的タイポ信号</strong>への関心</li>
+      </ul>
+
+      <h3>データ・成果物共有</h3>
+      <ul>
+        <li>外部 pool データセット公開（Claude 特化 24k、全18モデル 13k、新規 pool など）</li>
+        <li>OOF / LoRA heads / full pipeline write-up（尤度・stacking）の共有</li>
+        <li>単体モデルの寄与と、0.73 公開スタックへの組み込み可否</li>
+        <li>TPU での 5-fold や小型モデル追加の限界に関する実験ログ</li>
+      </ul>
+
+      <div class="note">
+        議論の合意に近いポイント:
+        (1) GroupKFold 必須、(2) sibling が主戦場、(3) centering / Hungarian は高スコアで飽和・悪化しうる、
+        (4) Public 比率への過剰適合を避ける、(5) リークのない OOF でブレンドする。
+      </div>
+    </section>
+
+    <section id="plan">
+      <h2>6. このリポジトリでの着手プラン</h2>
+      <ol>
+        <li><code>input/raw</code> に公式データを配置（ルール受諾後）</li>
+        <li><code>01_eda</code> で長さ・クラス分布・プロンプト構造・タイポ特徴を確認</li>
+        <li><code>02_baseline</code> で TF-IDF + GroupKFold を再現し、提出フォーマットを通す</li>
+        <li>混同行列で sibling ペアを特定し、<code>03_experiments</code> で埋め込み / LoRA / centering を段階追加</li>
+        <li>OOF ブレンドと後処理を分離し、<code>04_final</code> に固定再現ノートを置く</li>
+      </ol>
+      <p>詳細な進捗は <code>D05_experiment_progress.md</code> に追記する。</p>
+    </section>
+
+    <footer>
+      出典: Kaggle Overview / Discussion、公開 Notebook、
+      二次解説（例: pocketplay beginner guide, GenAI Magazine, 公開 write-up）。
+      スコアや議論は日々更新されるため、提出前に公式ページを再確認すること。
+    </footer>
+  </div>
+</body>
+</html>

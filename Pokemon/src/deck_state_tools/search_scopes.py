@@ -184,6 +184,13 @@ def search_scope_for_effect(
         ),
         # Poke Pad: Pokemon that does not have a Rule Box.
         1152: lambda card: is_pokemon(card) and not has_rule_box(card),
+        # Bug Catching Set: Grass Pokemon or Grass Energy cards.
+        1094: lambda card: (
+            is_pokemon(card) and int(getattr(card, "energyType")) == ENERGY_GRASS
+        )
+        or (
+            is_energy(card) and int(getattr(card, "energyType")) == ENERGY_GRASS
+        ),
         # Cyrano: Pokemon ex.
         1205: lambda card: is_pokemon(card) and bool(getattr(card, "ex", False)),
         # Mega Signal: Mega Evolution Pokemon ex.

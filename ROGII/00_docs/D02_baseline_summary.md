@@ -1,6 +1,6 @@
-# based.ipynb 要約
+# B01_feature_rich_baseline.ipynb 要約
 
-`based.ipynb` は、ROGII Wellbore Geology Prediction 向けの実戦的な予測パイプラインである。単なる EDA ではなく、特徴量生成、外部 artifact の再利用、LightGBM / CatBoost 学習、Ridge stacking によるアンサンブル、Optuna 後処理、`submission.csv` 作成までを一通り実行する。
+[`B01_feature_rich_baseline.ipynb`](../02_baseline/B01_feature_rich_baseline.ipynb) は、ROGII Wellbore Geology Prediction 向けの実戦的な予測パイプラインである。単なる EDA ではなく、特徴量生成、外部 artifact の再利用、LightGBM / CatBoost 学習、Ridge stacking によるアンサンブル、Optuna 後処理、`submission.csv` 作成までを一通り実行する。
 
 予測対象は、各水平坑井で `TVT_input` が欠損している tail 区間の `TVT` である。モデルは絶対 `TVT` を直接予測するのではなく、最後に既知だった `TVT_input`、つまり `last_known_tvt` からの差分 `target = TVT - last_known_tvt` を学習する。
 
@@ -333,7 +333,7 @@ Optuna で `alpha`、`tau`、`w_pf` を最適化している。
 
 ## まとめ
 
-`based.ipynb` は、`last_known_tvt` を anchor とした residual prediction を中心に、Typewell GR alignment、particle filter、beam search、NCC、DTW、formation surface 補間、GR texture、trajectory を大量に特徴量化する高密度なモデルノートブックである。
+`B01_feature_rich_baseline.ipynb` は、`last_known_tvt` を anchor とした residual prediction を中心に、Typewell GR alignment、particle filter、beam search、NCC、DTW、formation surface 補間、GR texture、trajectory を大量に特徴量化する高密度なモデルノートブックである。
 
 単体モデルでは CatBoost が LightGBM より強く、特に `catboost-3` が最良だった。修正版では Kaggle 環境で動かすため、外部の `hill_climbing` パッケージではなく `Ridge` でブレンドし、Optuna による particle-filter 混合の後処理を加える構成にしている。
 

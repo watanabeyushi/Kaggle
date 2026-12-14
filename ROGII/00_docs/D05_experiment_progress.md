@@ -3,7 +3,7 @@
 ## 1. 目的
 
 ROGII Wellbore Geology Prediction では、水平坑井の未知区間に対する `TVT` を予測する。  
-今回の実験では、`based.ipynb` を baseline として、モデル本体・stacking・後処理を段階的に変更し、Kaggle Public LB の RMSE がどう変化するかを確認した。
+今回の実験では、[`B01_feature_rich_baseline.ipynb`](../02_baseline/B01_feature_rich_baseline.ipynb) を baseline として、モデル本体・stacking・後処理を段階的に変更し、Kaggle Public LB の RMSE がどう変化するかを確認した。
 
 中心にした予測設計は、絶対 `TVT` を直接予測するのではなく、最後に既知だった `TVT_input` を anchor として、そこからの差分を予測する residual prediction である。
 
@@ -116,10 +116,10 @@ fold-safe 特徴量、adaptive postprocess、clipping、adaptive smoothing な�
 
 作成済みの固定提出候補:
 
-- `Rogii-confidence-wpf-fixed-reproduce.ipynb`
-- `Rogii-confidence-wpf-fixed-adaptive-smoothing.ipynb`
-- `Rogii-confidence-wpf-fixed-no-clip.ipynb`
-- `Rogii-adaptive-postprocess-fixed-no-clip.ipynb`
+- [`F01_confidence_wpf_fixed_reproduce.ipynb`](../04_final/F01_confidence_wpf_fixed_reproduce.ipynb)
+- [`X12_confidence_wpf_fixed_adaptive_smoothing.ipynb`](../03_experiments/X12_confidence_wpf_fixed_adaptive_smoothing.ipynb)
+- [`X11_confidence_wpf_fixed_no_clip.ipynb`](../03_experiments/X11_confidence_wpf_fixed_no_clip.ipynb)
+- [`X13_adaptive_postprocess_fixed_no_clip.ipynb`](../03_experiments/X13_adaptive_postprocess_fixed_no_clip.ipynb)
 
 まずは `fixed-reproduce` を正本として再提出し、その後 `fixed-adaptive-smoothing` を比較する。
 
@@ -139,3 +139,80 @@ fold-safe 特徴量、adaptive postprocess、clipping、adaptive smoothing な�
 今回の改善で最も重要だった発見は、`TVT` 予測ではモデル出力をそのまま使うより、井戸・行ごとの信頼度に応じて `pf_ancc` や model delta を調整する後処理が効くという点である。
 
 今後は新しいモデルを増やすより、`confidence-based w_pf` を安定再現できる形に固定し、その上で smoothing や clipping の有無を小さく比較していく。
+
+## 9. Working Note Award の知見を取り入れた次候補
+
+新しい提出候補として [`F02_trend_wiggle_decomposition.ipynb`](../04_final/F02_trend_wiggle_decomposition.ipynb) を追加した。
+
+F02 は trajectory 由来の高周波変動をモデルに学習させず、次の恒等式で既知成分として扱う。
+
+```text
+TVT = (TVT + Z) - Z
+
+trend_target = (TVT + Z) - (last_known_tvt + last_known_z)
+prediction   = last_known_tvt + predicted_trend_target - (Z - last_known_z)
+```
+
+主な変更:
+
+- 学習対象を full TVT delta から低周波の `delta(TVT + Z)` へ変更
+- Savitzky-Golay は最終 TVT ではなく trend delta のみに適用
+- trajectory wiggle `-delta(Z)` は平滑化せず最終段で厳密に復元
+- 旧モデルは target が異なるため再利用せず、既存 feature artifact のみ再利用
+- Public LB を使わず、cross-fit OOF 上で raw / trend smoothing / no-op 候補を選択
+- validation fold 間参照の疑いがある formation / dense / spatial 特徴を学習対象から除外
+- 厳密な nested stacking を避け、honest OOF が最良の単一 base model を採用
+- F02 は実行環境を自動判定し、CUDA が利用可能なら CatBoost、CUDA driver が非互換なら LightGBM CPU 1モデル・3foldを使用
+- anchor、trajectory-only、oracle datum、oracle linear trend、row-shuffle、spatial near/far を診断として記録
+
+Kaggle 実行結果:
+
+- OOF: 14.655
+- Public LB: 11.810
+- trajectory-only OOF: 107.495
+- oracle datum: 54.219
+- oracle linear trend: 5.964
+- spatial near / far RMSE: 10.705 / 20.217
+
+`-delta(Z)` 全体を free wiggle とする設計は不採用とする。`delta(TVT + Z)` の標準偏差が 106.30 まで増え、低周波 trend を簡単にする変換になっていなかった。一方、oracle linear trend が 5.964 であることから、datum 単独よりも井戸ごとの slope 推定が主要課題だと分かった。
+
+## 10. E03: high-frequency wiggle の事前検証
+
+次の提出モデルを作る前に、[`E03_wiggle_oracle_analysis.ipynb`](../01_eda/E03_wiggle_oracle_analysis.ipynb) で free-wiggle 仮説だけを検証する。
+
+実施内容:
+
+- Savitzky-Golay 窓 `51 / 101 / 251 / 501 / 1001`
+- train tail 上で `highpass(TVT)` と `-highpass(Z)` を比較
+- trajectory wiggle と zero-wiggle のRMSEを比較
+- pooled correlation、井戸中央値、井戸勝率、anchor後RMSEを記録
+- 井戸を決定論的に discovery / confirmation へ分割し、窓選択と最終判定を分離
+- discoveryでは絶対改善量が最大の窓を選び、confirmationでoracle RMSEとanchor後RMSEが2.0以下、絶対改善0.10以上、相対改善10%以上、井戸勝率60%以上、相関0.5以上、入力全井戸に対するカバレッジ95%以上を暫定ゲートに設定
+
+実行結果では discovery が窓1001を選択し、confirmation gateを通過した。confirmationでは zero-wiggle RMSE 1.0393 に対し trajectory-wiggle RMSE 0.6468、絶対改善 0.3925、相対改善 37.77%、anchor後RMSE 0.9203、pooled correlation 0.7856、井戸勝率 94.75% だった。
+
+## 11. X14: high-pass wiggle target ablation
+
+E03の結果を受け、[`X14_highpass_wiggle_target_ablation.ipynb`](../03_experiments/X14_highpass_wiggle_target_ablation.ipynb) を追加した。
+
+```text
+free_wiggle    = -(highpass_1001(Z) - highpass_1001(Z)_at_anchor)
+adjusted_target = (TVT - last_known_tvt) - free_wiggle
+prediction      = last_known_tvt + predicted_adjusted_target + free_wiggle
+```
+
+比較条件を揃えるため、original targetとadjusted targetは同じ全特徴量、同じ3-fold GroupKFold、同じLightGBM CPUパラメータで学習する。採用ゲートはPublic LBを使わず、adjustedのOOF改善が0.05以上、3fold中2fold以上で改善、井戸勝率55%以上とした。両候補CSVを保存し、`submission.csv`にはOOFゲートで選ばれた方だけを書き出す。
+
+実行結果はoriginal OOF 10.7449、adjusted OOF 10.8139で、adjustedは0.0690悪化した。改善は3fold中1fold、井戸勝率50.71%でゲート不通過となった。E03のoracle上ではtrajectory wiggleが有効でも、hard target分解は実モデルを改善しない。
+
+## 12. X15: wiggle residual calibration
+
+hard target分解を棄却した後の最終診断として、[`X15_wiggle_residual_calibration.ipynb`](../03_experiments/X15_wiggle_residual_calibration.ipynb) を追加した。X14のoriginal-target OOFを再利用するため、モデル再学習は行わない。
+
+```text
+residual  = true_target - original_oof
+alpha     = dot(free_wiggle, residual) / dot(free_wiggle, free_wiggle)
+corrected = original_oof + alpha * free_wiggle
+```
+
+`alpha`はSHA1 discovery井戸だけで推定し、confirmation井戸で一度だけ評価する。confirmation pooled gain 0.02以上、井戸勝率55%以上、井戸bootstrap平均改善の95%区間下限が0より大きいことなどを採用条件とする。X15は診断ファイルだけを保存し、`submission.csv`は生成しない。

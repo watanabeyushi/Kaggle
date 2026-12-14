@@ -1,0 +1,22 @@
+# Local competition data
+input/raw/*
+!input/raw/.gitkeep
+
+# Outputs / artifacts
+outputs/submissions/*
+!outputs/submissions/.gitkeep
+outputs/oof/*
+!outputs/oof/.gitkeep
+outputs/models/*
+!outputs/models/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db

@@ -1,9 +1,9 @@
 ---
 name: ROGII Model Improvement
-overview: "`ROGII/based.ipynb` を土台に、`ROGII/eda-starter.md` の示唆とコンペ概要を踏まえて、モデル選択・改善課題・前処理/後処理の方針を整理します。特に、last-known anchor、Typewell GR alignment、空間地質 prior、井戸単位 CV、リーク管理を中心に改善します。"
+overview: "`B01_feature_rich_baseline.ipynb` を土台に、`D01_eda_notes.md` の示唆とコンペ概要を踏まえて、モデル選択・改善課題・前処理/後処理の方針を整理します。特に、last-known anchor、Typewell GR alignment、空間地質 prior、井戸単位 CV、リーク管理を中心に改善します。"
 todos:
   - id: audit-validation
-    content: 現行 `based.ipynb` の特徴量生成が fold-safe / private-safe か点検する
+    content: 現行 `B01_feature_rich_baseline.ipynb` の特徴量生成が fold-safe / private-safe か点検する
     status: completed
   - id: error-analysis
     content: OOF 残差を井戸単位で分析し、失敗パターンを分類する
@@ -24,7 +24,7 @@ isProject: false
 
 ## 前提
 
-- 参照元: [ROGII/based.ipynb](ROGII/based.ipynb)、[ROGII/based.md](ROGII/based.md)、[ROGII/eda-starter.md](ROGII/eda-starter.md)
+- 参照元: [`B01_feature_rich_baseline.ipynb`](../02_baseline/B01_feature_rich_baseline.ipynb)、[`D02_baseline_summary.md`](D02_baseline_summary.md)、[`D01_eda_notes.md`](D01_eda_notes.md)
 - 予測対象: `TVT_input` が欠損している tail 区間の `tvt`
 - 評価: predicted `tvt` の RMSE
 - 重要な制約: `TVT` は `MD` に対して単調ではなく、井戸単位の系列・Typewell GR・空間地質を同時に扱う必要がある
@@ -33,7 +33,7 @@ isProject: false
 
 ### 1. 現行の residual tabular ensemble を主軸にする
 
-`based.ipynb` の `last_known_tvt` anchor からの差分 `target = TVT - last_known_tvt` を予測する設計は維持する。
+`B01_feature_rich_baseline.ipynb` の `last_known_tvt` anchor からの差分 `target = TVT - last_known_tvt` を予測する設計は維持する。
 
 - 単体では `catboost-3` が最良: CV RMSE 10.4742
 - `catboost-3` + `lightgbm-3` の hill climbing で 10.429
@@ -43,7 +43,7 @@ isProject: false
 
 ### 2. 物理/地質モデルを直接提出モデルにせず、強い補助特徴量として使う
 
-`based.ipynb` の particle filter、beam search、NCC、DTW、formation-plane は、それ単体モデルではなく GBDT に入れる候補パス特徴量として扱うのがよい。
+`B01_feature_rich_baseline.ipynb` の particle filter、beam search、NCC、DTW、formation-plane は、それ単体モデルではなく GBDT に入れる候補パス特徴量として扱うのがよい。
 
 - Typewell GR alignment: DTW / beam / NCC / affine calibration
 - 空間地質 prior: formation-plane / dense ANCC imputation
@@ -86,7 +86,7 @@ isProject: false
 
 ### 3. 単純 slope extrapolation の危険
 
-EDA では `TVT` が increasing / decreasing / nearly flat を取り、単調仮定は危険。`based.md` でも naive linear extrapolation は不安定。
+EDA では `TVT` が increasing / decreasing / nearly flat を取り、単調仮定は危険。`D02_baseline_summary.md` でも naive linear extrapolation は不安定。
 
 対応:
 
@@ -124,7 +124,7 @@ Optuna の `alpha`, `tau`, `w_pf` 後処理は OOF RMSE を改善しているが
 
 ## 実装優先度
 
-1. 現行 `based.ipynb` を private-safe / fold-safe に整理し、CV が信用できる形にする。
+1. 現行 `B01_feature_rich_baseline.ipynb` を private-safe / fold-safe に整理し、CV が信用できる形にする。
 2. OOF を井戸単位で分析し、悪い井戸を `GR欠損`, `tail長`, `constant_tail_rmse`, `alignment confidence`, `spatial distance` で分類する。
 3. CatBoost / LightGBM の特徴量重要度と SHAP で、効いている特徴・怪しいリーク特徴を分ける。
 4. adaptive postprocess を追加し、global `w_pf` から confidence-based blend へ拡張する。
@@ -133,4 +133,4 @@ Optuna の `alpha`, `tau`, `w_pf` 後処理は OOF RMSE を改善しているが
 
 ## 期待する方向性
 
-現時点の最有力方針は、`based.ipynb` の CatBoost + LightGBM residual ensemble を核にし、Typewell alignment と formation/spatial prior を fold-safe に強化すること。深層系列モデルをいきなり主役にするより、まず OOF 上で補助ブランチとして評価し、GBDT ensemble に stack するのが堅実。
+現時点の最有力方針は、`B01_feature_rich_baseline.ipynb` の CatBoost + LightGBM residual ensemble を核にし、Typewell alignment と formation/spatial prior を fold-safe に強化すること。深層系列モデルをいきなり主役にするより、まず OOF 上で補助ブランチとして評価し、GBDT ensemble に stack するのが堅実。

@@ -13,6 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 AGENTS = {
+    "FestivalGrounds": "festival_grounds.py",
     "mega-abomasnow-ex": "mega_abomasnow_ex.py",
     "dragapult-ex": "dragapult_ex.py",
     "iono-s": "iono_s.py",

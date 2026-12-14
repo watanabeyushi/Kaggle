@@ -1,10 +1,10 @@
 # ROGII モデル改善メモ
 
-このメモは `based.ipynb` を改善していくための実装方針である。`eda-starter.md` の EDA と Kaggle コンペの目的を踏まえ、現行の CatBoost / LightGBM residual ensemble を核にしつつ、CV の信頼性、特徴量の安全性、前処理・後処理、追加ブランチを整理する。
+このメモは [`B01_feature_rich_baseline.ipynb`](../02_baseline/B01_feature_rich_baseline.ipynb) を改善していくための実装方針である。[`D01_eda_notes.md`](D01_eda_notes.md) の EDA と Kaggle コンペの目的を踏まえ、現行の CatBoost / LightGBM residual ensemble を核にしつつ、CV の信頼性、特徴量の安全性、前処理・後処理、追加ブランチを整理する。
 
 ## 結論
 
-最初に大きく変えるべきなのはモデル種類ではなく、validation と特徴量生成の安全性である。現行の `based.ipynb` は OOF RMSE が強く、`last_known_tvt` からの residual prediction、Typewell GR alignment、particle filter、DTW、formation-plane、CatBoost / LightGBM ensemble という方向性は妥当である。
+最初に大きく変えるべきなのはモデル種類ではなく、validation と特徴量生成の安全性である。現行の `B01_feature_rich_baseline.ipynb` は OOF RMSE が強く、`last_known_tvt` からの residual prediction、Typewell GR alignment、particle filter、DTW、formation-plane、CatBoost / LightGBM ensemble という方向性は妥当である。
 
 一方で、formation / dense ANCC 系の spatial reference は `GroupKFold` の fold 外 validation に対して完全には fold-safe ではない可能性が高い。ここを整理しないまま特徴量や後処理を増やすと、CV と hidden test の乖離が大きくなる。
 
@@ -327,6 +327,6 @@ flat な井戸を壊さないため、予測差分に井戸別 clip を入れる
 
 ## 最終方針
 
-現時点で最も良い方針は、`based.ipynb` の CatBoost + LightGBM residual ensemble を主軸に維持し、物理・地質系の候補パスを特徴量として強化すること。ただし、formation / spatial 系は fold-safe に直すのが先である。
+現時点で最も良い方針は、`B01_feature_rich_baseline.ipynb` の CatBoost + LightGBM residual ensemble を主軸に維持し、物理・地質系の候補パスを特徴量として強化すること。ただし、formation / spatial 系は fold-safe に直すのが先である。
 
 深層系列モデルや追加物理モデルは、現行 GBDT を置き換える主役ではなく、OOF stack に入れる branch として試す。改善の中心は「モデルを増やすこと」よりも、「どの井戸で何が信頼できるか」を推定して、anchor / PF / DTW / formation / GBDT を適切に混ぜることに置く。
